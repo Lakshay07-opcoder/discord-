@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChronoSync — Aesthetic Timer &amp; Stopwatch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-base: #f4f6ff;
+      --orb-1: #818cf8;
+      --orb-2: #f472b6;
+      --orb-3: #38bdf8;
+      --orb-4: #a78bfa;
+
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-strong: rgba(255, 255, 255, 0.86);
+      --glass-border: rgba(255, 255, 255, 0.9);
+      --glass-shadow: 0 20px 50px rgba(79, 70, 229, 0.12), 0 4px 14px rgba(15, 23, 42, 0.05);
+
+      --text-primary: #13152a;
+      --text-secondary: #4e5375;
+      --text-muted: #7c82a6;
+
+      --accent-1: #6366f1;
+      --accent-2: #ec4899;
+      --accent-3: #0ea5e9;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --green: #10b981;
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    body[data-theme="sunset"] {
+      --bg-base: #fff5f5;
+      --orb-1: #fb7185;
+      --orb-2: #fbbf24;
+      --orb-3: #c084fc;
+      --orb-4: #f97316;
+      --accent-1: #f43f5e;
+      --accent-2: #f97316;
+      --accent-3: #a855f7;
+      --glass-shadow: 0 20px 50px rgba(244, 63, 94, 0.13), 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+
+    body[data-theme="mint"] {
+      --bg-base: #f0fdf9;
+      --orb-1: #34d399;
+      --orb-2: #38bdf8;
+      --orb-3: #818cf8;
+      --orb-4: #2dd4bf;
+      --accent-1: #059669;
+      --accent-2: #0284c7;
+      --accent-3: #6366f1;
+      --glass-shadow: 0 20px 50px rgba(16, 185, 129, 0.13), 0 4px 14px rgba(15, 23, 42, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background-color 0.5s ease;
+    }
+
+    /* Animated Vivid Pastel Mesh Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .dot-grid {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(99, 102, 241, 0.12) 1.2px, transparent 1.2px);
+      background-size: 26px 26px;
+      opacity: 0.65;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.52;
+      animation: morphOrb 16s ease-in-out infinite alternate;
+      transition: background 0.6s ease;
+    }
+
+    .orb-1 {
+      width: 560px;
+      height: 560px;
+      background: radial-gradient(circle, var(--orb-1), transparent 70%);
+      top: -180px;
+      left: -120px;
+    }
+
+    .orb-2 {
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, var(--orb-2), transparent 70%);
+      bottom: -160px;
+      right: -100px;
+      animation-delay: -5s;
+    }
+
+    .orb-3 {
+      width: 440px;
+      height: 440px;
+      background: radial-gradient(circle, var(--orb-3), transparent 70%);
+      top: 25%;
+      right: 10%;
+      opacity: 0.42;
+      animation-delay: -9s;
+    }
+
+    .orb-4 {
+      width: 380px;
+      height: 380px;
+      background: radial-gradient(circle, var(--orb-4), transparent 70%);
+      bottom: 12%;
+      left: 15%;
+      opacity: 0.36;
+      animation-delay: -13s;
+    }
+
+    @keyframes morphOrb {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+      50% { transform: translate(35px, -25px) scale(1.08) rotate(8deg); }
+      100% { transform: translate(-20px, 35px) scale(0.95) rotate(-6deg); }
+    }
+
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      pointer-events: none;
+    }
+
+    /* App Shell */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 22px 28px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 13px 22px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(180%);
+      border: 1.5px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.32);
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .brand:hover .brand-icon {
+      transform: rotate(-8deg) scale(1.06);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .brand-subtitle {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Theme Switcher Pills */
+    .theme-pills {
+      display: inline-flex;
+      padding: 4px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      gap: 4px;
+    }
+
+    .theme-dot-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s;
+    }
+
+    .theme-dot-btn:hover { transform: scale(1.15); }
+    .theme-dot-btn.active { border-color: var(--text-primary); transform: scale(1.1); }
+    .theme-aurora { background: linear-gradient(135deg, #818cf8, #f472b6); }
+    .theme-sunset { background: linear-gradient(135deg, #fb7185, #fbbf24); }
+    .theme-mint { background: linear-gradient(135deg, #34d399, #38bdf8); }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      color: var(--text-secondary);
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    .primary-col, .secondary-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Glass Card */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(180%);
+      border: 1.5px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--glass-shadow);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    /* Mode Selector */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .mode-selector {
+      display: inline-flex;
+      padding: 5px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 16px;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .mode-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .mode-tab:hover { color: var(--text-primary); }
+
+    .mode-tab.active {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.3);
+      transform: translateY(-1px);
+    }
+
+    /* BEEG Hero Timer Card */
+    .timer-hero {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 56px 28px;
+      min-height: 270px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(30px) saturate(190%);
+      border: 2px solid var(--glass-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--glass-shadow);
+      transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    /* Animated shimmer border when running */
+    .timer-hero.is-running::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: inherit;
+      padding: 3px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      background-size: 300% 100%;
+      animation: shimmerBorder 3.5s linear infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    @keyframes shimmerBorder {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 300% 50%; }
+    }
+
+    .timer-hero.low-time {
+      border-color: rgba(245, 158, 11, 0.8);
+      box-shadow: 0 20px 60px rgba(245, 158, 11, 0.25);
+    }
+
+    .timer-hero.completed {
+      border-color: rgba(239, 68, 68, 0.85);
+      animation: pulseCard 1s ease-in-out infinite;
+    }
+
+    @keyframes pulseCard {
+      0%, 100% { transform: scale(1); box-shadow: 0 20px 50px rgba(239, 68, 68, 0.22); }
+      50% { transform: scale(1.012); box-shadow: 0 24px 64px rgba(239, 68, 68, 0.35); }
+    }
+
+    .progress-track {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.06);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent-3), var(--accent-1), var(--accent-2));
+      transition: width 0.1s linear;
+    }
+
+    .timer-hero.low-time .progress-fill {
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+    }
+
+    /* BEEG Digits */
+    .timer-digits {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(3.3rem, 8.2vw, 6.2rem);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      background: linear-gradient(135deg, #13152a 10%, var(--accent-1) 60%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      user-select: none;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .timer-hero.is-running .timer-digits {
+      transform: scale(1.02);
+    }
+
+    .digit-sep {
+      opacity: 0.38;
+      margin: 0 4px;
+    }
+
+    .ms-group {
+      font-size: 0.52em;
+      opacity: 0.88;
+    }
+
+    .timer-status-row {
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--text-secondary);
+    }
+
+    .status-pill.running {
+      background: rgba(99, 102, 241, 0.14);
+      color: var(--accent-1);
+    }
+
+    .status-pill.running::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-1);
+      animation: pulseDot 1.2s infinite;
+    }
+
+    .status-pill.paused { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+    .status-pill.completed { background: rgba(239, 68, 68, 0.16); color: #dc2626; }
+
+    .warning-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #d97706;
+      animation: bounceSoft 0.9s ease-in-out infinite alternate;
+    }
+
+    @keyframes bounceSoft {
+      from { transform: translateY(0); }
+      to { transform: translateY(-2px); }
+    }
+
+    /* Springy Controls */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 24px;
+      border-radius: 16px;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 12px 28px rgba(99, 102, 241, 0.34);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #f97316);
+      color: #fff;
+      box-shadow: 0 12px 26px rgba(245, 158, 11, 0.32);
+    }
+
+    .btn-secondary {
+      background: var(--glass-strong);
+      border-color: var(--glass-border);
+      color: var(--text-primary);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.55);
+      border-color: var(--glass-border);
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover:not(:disabled) { color: var(--text-primary); background: #fff; }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: #fff;
+    }
+
+    .btn-sm { padding: 8px 15px; font-size: 0.84rem; border-radius: 11px; }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.68);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .icon-btn:hover { color: var(--accent-1); transform: scale(1.08); background: #fff; }
+
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.08);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      color: inherit;
+    }
+
+    .btn-primary kbd, .btn-amber kbd {
+      background: rgba(255, 255, 255, 0.22);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Section Header */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .badge-count {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.12);
+      color: var(--accent-1);
+    }
+
+    /* Countdown Setup */
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .preset-chip {
+      padding: 5px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: rgba(255, 255, 255, 0.65);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .preset-chip:hover:not(:disabled), .preset-chip.active {
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      color: #fff;
+      border-color: transparent;
+      transform: translateY(-1px);
+    }
+
+    .hms-form {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .hms-inputs { display: flex; align-items: center; gap: 8px; }
+    .hms-field { display: flex; flex-direction: column; gap: 6px; }
+    .hms-field span {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .hms-field input {
+      width: 72px;
+      padding: 10px 8px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid rgba(15, 23, 42, 0.1);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .hms-field input:focus {
+      border-color: var(--accent-1);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.14);
+    }
+
+    .hms-colon {
+      font-family: var(--font-mono);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 18px;
+    }
+
+    .input-error { margin: 10px 0 0; font-size: 0.84rem; font-weight: 600; color: var(--red); }
+
+    /* Lap History */
+    .lap-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .lap-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 15px;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: var(--radius-sm);
+      animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .lap-left { display: flex; align-items: center; gap: 8px; }
+    .lap-num { font-weight: 700; font-size: 0.9rem; }
+
+    .lap-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .lap-tag.fastest { background: rgba(16, 185, 129, 0.16); color: #059669; }
+    .lap-tag.slowest { background: rgba(245, 158, 11, 0.16); color: #d97706; }
+
+    .lap-dur {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--accent-1);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 10px;
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    /* Alarm Banner */
+    .alarm-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 20px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(254, 226, 226, 0.92), rgba(252, 231, 243, 0.92));
+      border: 1.5px solid rgba(239, 68, 68, 0.45);
+      box-shadow: 0 12px 28px rgba(239, 68, 68, 0.15);
+    }
+
+    .alarm-banner strong { display: block; font-size: 0.98rem; color: #991b1b; }
+    .alarm-banner p { margin: 2px 0 0; font-size: 0.82rem; color: #b91c1c; }
+
+    /* Shortcuts & Info */
+    .shortcuts-list {
+      list-style: none;
+      margin: 12px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .shortcuts-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .info-note {
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      box-shadow: 0 28px 64px rgba(15, 23, 42, 0.25);
+      animation: popIn 0.22s ease-out;
+    }
+
+    .modal-card h3 { margin: 0 0 8px; font-size: 1.15rem; }
+    .modal-card p { margin: 0 0 22px; font-size: 0.92rem; color: var(--text-secondary); line-height: 1.5; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    /* Fullscreen Zen Mode */
+    body.is-fullscreen .app-shell { display: none; }
+
+    .fullscreen-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    body.is-fullscreen .fullscreen-overlay { display: flex; }
+
+    .fullscreen-overlay .timer-digits {
+      font-size: clamp(3.8rem, 13vw, 10.5rem);
+    }
+
+    .fullscreen-hint {
+      position: fixed;
+      bottom: 26px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      opacity: 0.75;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 880px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 540px) {
+      .app-shell { padding: 12px; }
+      .timer-hero { padding: 38px 14px; min-height: 210px; }
+      .hms-field input { width: 58px; }
+    }
+  </style>
+</head>
+<body data-theme="aurora">
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="orb orb-4"></div>
+    <div class="dot-grid"></div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="12" cy="13" r="8" />
+            <path d="M12 9v4l2.5 2.5" />
+            <path d="M9 2h6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">ChronoSync</h1>
+          <span class="brand-subtitle">Aesthetic Timer &amp; Stopwatch</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="theme-pills" title="Switch Background Theme">
+          <button type="button" class="theme-dot-btn theme-aurora active" data-set-theme="aurora" aria-label="Aurora Theme"></button>
+          <button type="button" class="theme-dot-btn theme-sunset" data-set-theme="sunset" aria-label="Sunset Theme"></button>
+          <button type="button" class="theme-dot-btn theme-mint" data-set-theme="mint" aria-label="Mint Theme"></button>
+        </div>
+
+        <div class="sync-badge" title="Syncs across open browser tabs via BroadcastChannel">
+          <span class="sync-dot"></span>
+          <span>Tab Sync Active</span>
+        </div>
+
+        <button type="button" class="icon-btn" id="soundToggleBtn" title="Toggle Sound">
+          <svg id="soundIconOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="soundIconOff" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+
+        <button type="button" class="icon-btn" id="fullscreenBtn" title="Fullscreen (F)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+            <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-grid">
+      <div class="primary-col">
+        <div class="top-bar">
+          <div class="mode-selector" role="tablist">
+            <button type="button" class="mode-tab active" id="tabStopwatch" role="tab" aria-selected="true">Stopwatch</button>
+            <button type="button" class="mode-tab" id="tabCountdown" role="tab" aria-selected="false">Countdown</button>
+          </div>
+        </div>
+
+        <div id="alarmBanner" class="alarm-banner hidden" role="alert">
+          <div>
+            <strong>Countdown Complete!</strong>
+            <p id="alarmSubtext">Timer reached 00:00:00.</p>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="silenceAlarmBtn">Silence Alarm</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="alarmResetBtn">Reset</button>
+          </div>
+        </div>
+
+        <section class="timer-hero" id="timerHero">
+          <div class="progress-track hidden" id="progressTrack">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="timer-digits" id="mainDigits">00<span class="digit-sep">:</span>00<span class="digit-sep">:</span>00<span class="digit-sep">:</span><span class="ms-group">000</span></div>
+          <div class="timer-status-row">
+            <span class="status-pill" id="statusPill">Ready</span>
+            <span class="warning-badge hidden" id="lowTimeBadge">Low Time Remaining</span>
+          </div>
+        </section>
+
+        <div class="controls-row">
+          <button type="button" class="btn btn-primary" id="startPauseBtn">
+            <span id="startPauseLabel">Start</span>
+            <kbd>Space</kbd>
+          </button>
+          <button type="button" class="btn btn-secondary" id="lapBtn" disabled>
+            <span>Lap</span>
+            <kbd>L</kbd>
+          </button>
+          <button type="button" class="btn btn-ghost" id="resetBtn">
+            <span>Reset</span>
+            <kbd>R</kbd>
+          </button>
+        </div>
+
+        <section class="glass-card" id="lapSection">
+          <div class="section-header">
+            <h2 class="section-title">Lap History</h2>
+            <span class="badge-count" id="lapCount">0</span>
+          </div>
+          <div id="lapList" class="lap-list">
+            <div class="empty-state">No laps recorded yet. Press <strong>Lap</strong> or <kbd>L</kbd> while running.</div>
+          </div>
+        </section>
+
+        <section class="glass-card hidden" id="countdownSection">
+          <div class="section-header">
+            <h2 class="section-title">Set Countdown</h2>
+            <div class="preset-row">
+              <button type="button" class="preset-chip" data-ms="60000">1m</button>
+              <button type="button" class="preset-chip active" data-ms="300000">5m</button>
+              <button type="button" class="preset-chip" data-ms="600000">10m</button>
+              <button type="button" class="preset-chip" data-ms="1500000">25m</button>
+              <button type="button" class="preset-chip" data-ms="3600000">1h</button>
+            </div>
+          </div>
+          <form class="hms-form" id="hmsForm">
+            <div class="hms-inputs">
+              <label class="hms-field">
+                <span>Hours</span>
+                <input type="number" id="inputH" min="0" max="99" value="00" />
+              </label>
+              <span class="hms-colon">:</span>
+              <label class="hms-field">
+                <span>Minutes</span>
+                <input type="number" id="inputM" min="0" max="59" value="05" />
+              </label>
+              <span class="hms-colon">:</span>
+              <label class="hms-field">
+                <span>Seconds</span>
+                <input type="number" id="inputS" min="0" max="59" value="00" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-secondary" id="applyDurationBtn">Apply</button>
+          </form>
+          <p class="input-error hidden" id="durationError">Duration must be greater than 0 seconds.</p>
+        </section>
+      </div>
+
+      <aside class="secondary-col">
+        <section class="glass-card">
+          <h2 class="section-title">Keyboard Shortcuts</h2>
+          <ul class="shortcuts-list">
+            <li><span>Start / Pause</span><kbd>Space</kbd></li>
+            <li><span>Reset</span><kbd>R</kbd></li>
+            <li><span>Record Lap</span><kbd>L</kbd></li>
+            <li><span>Fullscreen</span><kbd>F</kbd></li>
+          </ul>
+        </section>
+
+        <section class="glass-card">
+          <div class="section-header" style="margin-bottom:8px;">
+            <h2 class="section-title">Live Tab Sync</h2>
+            <span class="badge-count">Multi-Tab</span>
+          </div>
+          <p class="info-note">
+            Open this same HTML file in another browser tab to test real-time synchronization across tabs.
+          </p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <div class="fullscreen-overlay" id="fullscreenOverlay">
+    <div class="timer-digits" id="fsDigits">00<span class="digit-sep">:</span>00<span class="digit-sep">:</span>00<span class="digit-sep">:</span><span class="ms-group">000</span></div>
+    <span class="fullscreen-hint">Press <kbd>F</kbd> or double-click to exit fullscreen</span>
+  </div>
+
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Reset Stopwatch?</h3>
+      <p>This will clear the elapsed time and delete all recorded laps.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelResetBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmResetBtn">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const state = {
+        mode: 'stopwatch',
+        status: 'idle',
+        swStartedAt: null,
+        swAccumulatedMs: 0,
+        lastLapTotalMs: 0,
+        laps: [],
+        cdDurationMs: 5 * 60 * 1000,
+        cdRemainingMs: 5 * 60 * 1000,
+        cdStartedAt: null,
+        alarmSilenced: false,
+        soundEnabled: true,
+      };
+
+      const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('chronosync_v2') : null;
+      let rafId = null;
+
+      // --- Confetti Celebration ---
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx2d = canvas.getContext('2d');
+      let confettiParticles = [];
+      let confettiRaf = null;
+
+      function launchConfetti() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const colors = ['#6366f1', '#ec4899', '#38bdf8', '#10b981', '#fbbf24'];
+        confettiParticles = Array.from({ length: 90 }, () => ({
+          x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+          y: canvas.height / 2 - 40,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 1.1) * 14,
+          size: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 12,
+          life: 1,
+        }));
+
+        cancelAnimationFrame(confettiRaf);
+        function step() {
+          ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+          confettiParticles.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.35;
+            p.rot += p.vRot;
+            p.life -= 0.012;
+            ctx2d.save();
+            ctx2d.globalAlpha = Math.max(0, p.life);
+            ctx2d.translate(p.x, p.y);
+            ctx2d.rotate((p.rot * Math.PI) / 180);
+            ctx2d.fillStyle = p.color;
+            ctx2d.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            ctx2d.restore();
+          });
+          confettiParticles = confettiParticles.filter((p) => p.life > 0);
+          if (confettiParticles.length > 0) {
+            confettiRaf = requestAnimationFrame(step);
+          } else {
+            ctx2d.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        }
+        confettiRaf = requestAnimationFrame(step);
+      }
+
+      // --- Web Audio Engine ---
+      let audioCtx = null;
+      let alarmInterval = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      ['pointerdown', 'keydown'].forEach((evt) => window.addEventListener(evt, ensureAudio, { passive: true }));
+
+      function playChime() {
+        if (!state.soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const t = now + i * 0.14;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.22, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.46);
+        });
+      }
+
+      function startAlarm() {
+        stopAlarm();
+        ensureAudio();
+        playChime();
+        alarmInterval = setInterval(playChime, 1600);
+      }
+
+      function stopAlarm() {
+        if (alarmInterval) {
+          clearInterval(alarmInterval);
+          alarmInterval = null;
+        }
+      }
+
+      // --- DOM ---
+      const $ = (id) => document.getElementById(id);
+      const tabStopwatch = $('tabStopwatch');
+      const tabCountdown = $('tabCountdown');
+      const timerHero = $('timerHero');
+      const progressTrack = $('progressTrack');
+      const progressFill = $('progressFill');
+      const mainDigits = $('mainDigits');
+      const fsDigits = $('fsDigits');
+      const statusPill = $('statusPill');
+      const lowTimeBadge = $('lowTimeBadge');
+      const startPauseBtn = $('startPauseBtn');
+      const startPauseLabel = $('startPauseLabel');
+      const lapBtn = $('lapBtn');
+      const resetBtn = $('resetBtn');
+      const lapSection = $('lapSection');
+      const lapList = $('lapList');
+      const lapCount = $('lapCount');
+      const countdownSection = $('countdownSection');
+      const alarmBanner = $('alarmBanner');
+      const alarmSubtext = $('alarmSubtext');
+      const silenceAlarmBtn = $('silenceAlarmBtn');
+      const alarmResetBtn = $('alarmResetBtn');
+      const hmsForm = $('hmsForm');
+      const inputH = $('inputH');
+      const inputM = $('inputM');
+      const inputS = $('inputS');
+      const durationError = $('durationError');
+      const confirmModal = $('confirmModal');
+      const fullscreenBtn = $('fullscreenBtn');
+      const fullscreenOverlay = $('fullscreenOverlay');
+      const soundToggleBtn = $('soundToggleBtn');
+      const soundIconOn = $('soundIconOn');
+      const soundIconOff = $('soundIconOff');
+
+      function getElapsedSw(now = Date.now()) {
+        if (state.mode === 'stopwatch' && state.status === 'running' && state.swStartedAt !== null) {
+          return state.swAccumulatedMs + Math.max(0, now - state.swStartedAt);
+        }
+        return state.swAccumulatedMs;
+      }
+
+      function getRemainingCd(now = Date.now()) {
+        if (state.mode === 'countdown' && state.status === 'running' && state.cdStartedAt !== null) {
+          return Math.max(0, state.cdRemainingMs - Math.max(0, now - state.cdStartedAt));
+        }
+        return state.cdRemainingMs;
+      }
+
+      function formatParts(ms) {
+        const c = Math.max(0, Math.floor(ms));
+        return {
+          h: String(Math.floor(c / 3600000)).padStart(2, '0'),
+          m: String(Math.floor((c % 3600000) / 60000)).padStart(2, '0'),
+          s: String(Math.floor((c % 60000) / 1000)).padStart(2, '0'),
+          milli: String(c % 1000).padStart(3, '0'),
+        };
+      }
+
+      function renderDigits(ms) {
+        const { h, m, s, milli } = formatParts(ms);
+        const html =
+          state.mode === 'stopwatch'
+            ? `${h}<span class="digit-sep">:</span>${m}<span class="digit-sep">:</span>${s}<span class="digit-sep">:</span><span class="ms-group">${milli}</span>`
+            : `${h}<span class="digit-sep">:</span>${m}<span class="digit-sep">:</span>${s}`;
+        mainDigits.innerHTML = html;
+        fsDigits.innerHTML = html;
+      }
+
+      function renderLaps() {
+        lapCount.textContent = String(state.laps.length);
+        if (state.laps.length === 0) {
+          lapList.innerHTML = '<div class="empty-state">No laps recorded yet. Press <strong>Lap</strong> or <kbd>L</kbd> while running.</div>';
+          return;
+        }
+
+        let minDur = Infinity;
+        let maxDur = -Infinity;
+        if (state.laps.length >= 2) {
+          state.laps.forEach((l) => {
+            if (l.durationMs < minDur) minDur = l.durationMs;
+            if (l.durationMs > maxDur) maxDur = l.durationMs;
+          });
+        }
+
+        lapList.innerHTML = '';
+        state.laps.forEach((lap) => {
+          const { h, m, s, milli } = formatParts(lap.durationMs);
+          const item = document.createElement('div');
+          item.className = 'lap-item';
+
+          const left = document.createElement('div');
+          left.className = 'lap-left';
+          const num = document.createElement('span');
+          num.className = 'lap-num';
+          num.textContent = `Lap ${lap.lapNumber}`;
+          left.appendChild(num);
+
+          if (state.laps.length >= 2 && minDur !== maxDur) {
+            if (lap.durationMs === minDur) {
+              const tag = document.createElement('span');
+              tag.className = 'lap-tag fastest';
+              tag.textContent = 'Fastest';
+              left.appendChild(tag);
+            } else if (lap.durationMs === maxDur) {
+              const tag = document.createElement('span');
+              tag.className = 'lap-tag slowest';
+              tag.textContent = 'Slowest';
+              left.appendChild(tag);
+            }
+          }
+
+          const dur = document.createElement('span');
+          dur.className = 'lap-dur';
+          dur.textContent = `${h}:${m}:${s}:${milli}`;
+
+          item.appendChild(left);
+          item.appendChild(dur);
+          lapList.appendChild(item);
+        });
+        lapList.scrollTop = lapList.scrollHeight;
+      }
+
+      function syncUI() {
+        const isSw = state.mode === 'stopwatch';
+        tabStopwatch.classList.toggle('active', isSw);
+        tabCountdown.classList.toggle('active', !isSw);
+        lapSection.classList.toggle('hidden', !isSw);
+        countdownSection.classList.toggle('hidden', isSw);
+        lapBtn.classList.toggle('hidden', !isSw);
+        progressTrack.classList.toggle('hidden', isSw);
+
+        const isRunning = state.status === 'running';
+        timerHero.classList.toggle('is-running', isRunning);
+        startPauseBtn.className = isRunning ? 'btn btn-amber' : 'btn btn-primary';
+        startPauseLabel.textContent = isRunning ? 'Pause' : state.status === 'paused' ? 'Resume' : 'Start';
+        lapBtn.disabled = !isSw || !isRunning;
+
+        statusPill.className = `status-pill ${state.status}`;
+        statusPill.textContent =
+          state.status === 'running' ? 'Running' :
+          state.status === 'paused' ? 'Paused' :
+          state.status === 'completed' ? 'Time Up!' : 'Ready';
+
+        timerHero.classList.toggle('completed', state.mode === 'countdown' && state.status === 'completed');
+        alarmBanner.classList.toggle('hidden', !(state.mode === 'countdown' && state.status === 'completed'));
+        silenceAlarmBtn.classList.toggle('hidden', state.alarmSilenced);
+        alarmSubtext.textContent = state.alarmSilenced ? 'Alarm silenced.' : 'Timer reached 00:00:00.';
+
+        document.querySelectorAll('.preset-chip').forEach((chip) => {
+          chip.classList.toggle('active', Number(chip.dataset.ms) === state.cdDurationMs);
+          chip.disabled = !isSw && isRunning;
+        });
+
+        const totalSec = Math.floor(state.cdDurationMs / 1000);
+        inputH.value = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+        inputM.value = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+        inputS.value = String(totalSec % 60).padStart(2, '0');
+        inputH.disabled = inputM.disabled = inputS.disabled = $('applyDurationBtn').disabled = (!isSw && isRunning);
+
+        renderLaps();
+        updateFrame();
+      }
+
+      function updateFrame() {
+        const now = Date.now();
+        if (state.mode === 'stopwatch') {
+          timerHero.classList.remove('low-time');
+          lowTimeBadge.classList.add('hidden');
+          renderDigits(getElapsedSw(now));
+        } else {
+          const rem = getRemainingCd(now);
+          renderDigits(rem);
+          const pct = state.cdDurationMs > 0 ? (rem / state.cdDurationMs) * 100 : 0;
+          progressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+
+          const isLow = state.status === 'running' && rem > 0 && rem <= Math.min(10000, Math.max(5000, state.cdDurationMs * 0.15));
+          timerHero.classList.toggle('low-time', isLow);
+          lowTimeBadge.classList.toggle('hidden', !isLow);
+
+          if (state.status === 'running' && rem <= 0) {
+            state.status = 'completed';
+            state.cdRemainingMs = 0;
+            state.cdStartedAt = null;
+            state.alarmSilenced = false;
+            startAlarm();
+            launchConfetti();
+            broadcast();
+            syncUI();
+            return;
+          }
+        }
+
+        if (state.status === 'running') {
+          rafId = requestAnimationFrame(updateFrame);
+        }
+      }
+
+      function broadcast() {
+        channel?.postMessage({ type: 'SYNC_STATE', state });
+      }
+
+      channel?.addEventListener('message', (e) => {
+        if (e.data?.type === 'SYNC_STATE') {
+          const prevStatus = state.status;
+          Object.assign(state, e.data.state);
+          if (state.status === 'completed' && prevStatus !== 'completed' && !state.alarmSilenced) {
+            startAlarm();
+            launchConfetti();
+          } else if (state.status !== 'completed' || state.alarmSilenced) {
+            stopAlarm();
+          }
+          cancelAnimationFrame(rafId);
+          syncUI();
+        }
+      });
+
+      function switchMode(mode) {
+        if (state.mode === mode) return;
+        if (state.status === 'running') toggleStartPause(false);
+        state.mode = mode;
+        state.status = mode === 'stopwatch'
+          ? (state.swAccumulatedMs > 0 ? 'paused' : 'idle')
+          : (state.cdRemainingMs < state.cdDurationMs && state.cdRemainingMs > 0 ? 'paused' : 'idle');
+        stopAlarm();
+        broadcast();
+        syncUI();
+      }
+
+      function toggleStartPause(shouldBroadcast = true) {
+        const now = Date.now();
+        if (state.status === 'running') {
+          if (state.mode === 'stopwatch') {
+            state.swAccumulatedMs = getElapsedSw(now);
+            state.swStartedAt = null;
+          } else {
+            state.cdRemainingMs = getRemainingCd(now);
+            state.cdStartedAt = null;
+          }
+          state.status = 'paused';
+          cancelAnimationFrame(rafId);
+        } else {
+          if (state.mode === 'stopwatch') {
+            state.swStartedAt = now;
+          } else {
+            if (state.cdDurationMs <= 0) return;
+            if (state.status === 'completed' || state.cdRemainingMs <= 0) {
+              state.cdRemainingMs = state.cdDurationMs;
+            }
+            state.cdStartedAt = now;
+            state.alarmSilenced = false;
+            stopAlarm();
+          }
+          state.status = 'running';
+        }
+        if (shouldBroadcast) broadcast();
+        syncUI();
+      }
+
+      function performReset() {
+        cancelAnimationFrame(rafId);
+        stopAlarm();
+        if (state.mode === 'stopwatch') {
+          state.swStartedAt = null;
+          state.swAccumulatedMs = 0;
+          state.lastLapTotalMs = 0;
+          state.laps = [];
+        } else {
+          state.cdStartedAt = null;
+          state.cdRemainingMs = state.cdDurationMs;
+          state.alarmSilenced = false;
+        }
+        state.status = 'idle';
+        broadcast();
+        syncUI();
+      }
+
+      function requestReset() {
+        if (state.mode === 'stopwatch' && (state.swAccumulatedMs > 0 || state.laps.length > 0 || state.status === 'running')) {
+          confirmModal.classList.remove('hidden');
+        } else {
+          performReset();
+        }
+      }
+
+      function recordLap() {
+        if (state.mode !== 'stopwatch' || state.status !== 'running') return;
+        const total = getElapsedSw();
+        const lapDuration = Math.max(0, total - state.lastLapTotalMs);
+        state.lastLapTotalMs = total;
+        state.laps.push({ lapNumber: state.laps.length + 1, durationMs: lapDuration });
+        broadcast();
+        renderLaps();
+      }
+
+      function setDuration(ms) {
+        if (state.mode === 'countdown' && state.status === 'running') return;
+        state.mode = 'countdown';
+        state.cdDurationMs = ms;
+        state.cdRemainingMs = ms;
+        state.cdStartedAt = null;
+        state.status = 'idle';
+        stopAlarm();
+        broadcast();
+        syncUI();
+      }
+
+      function toggleFullscreen() {
+        document.body.classList.toggle('is-fullscreen');
+      }
+
+      // Theme switcher
+      document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.body.dataset.theme = btn.dataset.setTheme;
+          document.querySelectorAll('[data-set-theme]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      tabStopwatch.addEventListener('click', () => switchMode('stopwatch'));
+      tabCountdown.addEventListener('click', () => switchMode('countdown'));
+      startPauseBtn.addEventListener('click', () => toggleStartPause());
+      lapBtn.addEventListener('click', recordLap);
+      resetBtn.addEventListener('click', requestReset);
+      alarmResetBtn.addEventListener('click', performReset);
+      silenceAlarmBtn.addEventListener('click', () => {
+        state.alarmSilenced = true;
+        stopAlarm();
+        broadcast();
+        syncUI();
+      });
+
+      $('cancelResetBtn').addEventListener('click', () => confirmModal.classList.add('hidden'));
+      $('confirmResetBtn').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        performReset();
+      });
+
+      document.querySelectorAll('.preset-chip').forEach((chip) => {
+        chip.addEventListener('click', () => setDuration(Number(chip.dataset.ms)));
+      });
+
+      hmsForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const h = Math.max(0, Math.min(99, parseInt(inputH.value || '0', 10) || 0));
+        const m = Math.max(0, Math.min(59, parseInt(inputM.value || '0', 10) || 0));
+        const s = Math.max(0, Math.min(59, parseInt(inputS.value || '0', 10) || 0));
+        const total = (h * 3600 + m * 60 + s) * 1000;
+        if (total <= 0) {
+          durationError.classList.remove('hidden');
+          return;
+        }
+        durationError.classList.add('hidden');
+        setDuration(total);
+      });
+
+      fullscreenBtn.addEventListener('click', toggleFullscreen);
+      fullscreenOverlay.addEventListener('dblclick', toggleFullscreen);
+
+      soundToggleBtn.addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        soundIconOn.classList.toggle('hidden', !state.soundEnabled);
+        soundIconOff.classList.toggle('hidden', state.soundEnabled);
+        if (!state.soundEnabled) stopAlarm();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+        if (!confirmModal.classList.contains('hidden')) return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        const k = e.key.toLowerCase();
+        if (e.code === 'Space' || k === ' ') {
+          e.preventDefault();
+          toggleStartPause();
+        } else if (k === 'r') {
+          e.preventDefault();
+          requestReset();
+        } else if (k === 'l') {
+          e.preventDefault();
+          recordLap();
+        } else if (k === 'f') {
+          e.preventDefault();
+          toggleFullscreen();
+        }
+      });
+
+      syncUI();
+    })();
+  </script>
+</body>
+</html>
