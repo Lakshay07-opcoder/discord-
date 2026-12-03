@@ -1048,14 +1048,22 @@
         <button type="button" class="btn btn-ghost" id="cancelResetBtn">Cancel</button>
         <button type="button" class="btn btn-danger" id="confirmResetBtn">Confirm Reset</button>
       </div>
-    </div>
+</div>
   </div>
 
-  <script>
-    (() => {
-const SUPABASE_URL = 'https://zsvepptwgrodflgjrwiv.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_KIQcVJxJeyz639_U8rYkkQ_eA7kXajb';
-      const state = {
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  (() => {
+    const SUPABASE_URL = 'https://zsvepptwgrodflgjrwiv.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_KIQcVJxJeyz639_U8rYkkQ_eA7kXajb';
+
+    const supabase = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    const state = {
         mode: 'stopwatch',
         status: 'idle',
         swStartedAt: null,
