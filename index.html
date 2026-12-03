@@ -1051,53 +1051,7 @@
 </div>
   </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script type="module">
-(async () => {
-  try {
-    const { DiscordSDK } = await import(
-      "https://esm.sh/@discord/embedded-app-sdk@2.5.0"
-    );
-
-    const discordSdk = new DiscordSDK("1577859142746644591");
-
-    await discordSdk.ready();
-
-    const { code } = await discordSdk.commands.authorize({
-      client_id: "1577859142746644591",
-      response_type: "code",
-      state: "",
-      prompt: "none",
-      scope: ["identify"]
-    });
-
-    const response = await fetch("/.proxy/api/token", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ code })
-    });
-
-    if (!response.ok) {
-      throw new Error("Discord token request failed");
-    }
-
-    const { access_token } = await response.json();
-
-    const auth = await discordSdk.commands.authenticate({
-      access_token
-    });
-
-    window.discordAuth = auth;
-    console.log("Discord authentication successful:", auth.user.id);
-
-  } catch (error) {
-    console.error("Discord authentication error:", error);
-  }
-})();
-</script>
 
 <script>
   (() => {
